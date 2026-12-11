@@ -12,17 +12,19 @@ import Control.Promise (Promise, toAffE)
 import Data.Time.Duration (Seconds(..))
 import Effect.Aff (Aff)
 import Effect.Uncurried (EffectFn2, EffectFn3, runEffectFn2, runEffectFn3)
-import Markgraf.React.Types (Film, MarkgrafOptions)
+import Markgraf.React.Types (Film, MarkgrafOptions, StepCue)
 import Prim.Row (class Union)
 import React.Basic.Hooks (Hook, unsafeHook)
 import Unsafe.Coerce (unsafeCoerce)
 import Web.HTML.HTMLCanvasElement (HTMLCanvasElement)
 
 -- | The film, prepared once. `drawFrame` fills the whole canvas with the frame at that time, at the
--- | canvas's own size; until `ready`, the film's length is zero.
+-- | canvas's own size; until `ready`, the film's length is zero and it has no steps.
 type Frames =
   { ready :: Boolean
   , duration :: Seconds
+  -- | The film's steps, each with the time it starts at, as the player has them.
+  , steps :: Array StepCue
   , drawFrame :: HTMLCanvasElement -> Seconds -> Aff Unit
   }
 
@@ -36,9 +38,10 @@ useMarkgrafFrames film options = unsafeHook (runEffectFn2 useMarkgrafFramesImpl 
   framesOf raw =
     { ready: raw.ready
     , duration: Seconds raw.duration
+    , steps: raw.steps
     , drawFrame: \canvas (Seconds time) -> toAffE (runEffectFn3 raw.drawFrame canvas time {})
     }
 
-type RawFrames = { ready :: Boolean, duration :: Number, drawFrame :: EffectFn3 HTMLCanvasElement Number {} (Promise Unit) }
+type RawFrames = { ready :: Boolean, duration :: Number, steps :: Array StepCue, drawFrame :: EffectFn3 HTMLCanvasElement Number {} (Promise Unit) }
 
 foreign import useMarkgrafFramesImpl :: EffectFn2 Film {} RawFrames
